@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Konecranes | Crane Diagnostic</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #E8200A;
+  --red-dark: #b81a08;
+  --black: #111111;
+  --dark: #1E1E1E;
+  --mid: #555;
+  --light: #999;
+  --border: #E2E2E2;
+  --bg: #F8F7F5;
+  --white: #FFFFFF;
+  --success: #00A651;
+  --warn: #F5A623;
+  --card-hover: #FAFAF9;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+body {
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--black);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+/* ── UTIL + HEADER ── */
+.util-bar {
+  background:var(--black);
+  height:34px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 32px;
+  font-size:11.5px;
+  color:#888;
+}
+.util-bar a { color:#888; text-decoration:none; }
+.util-bar a:hover { color:#ccc; }
+.util-l { display:flex; gap:20px; }
+.util-r { display:flex; gap:16px; align-items:center; }
+.util-sep { width:1px; height:12px; background:#333; }
+
+.header {
+  background:var(--white);
+  border-bottom:1px solid var(--border);
+  height:62px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 32px;
+  position:sticky;
+  top:0;
+  z-index:100;
+}
+.logo { font-size:21px; font-weight:800; color:var(--red); letter-spacing:-0.02em; text-transform:uppercase; }
+.header-right { display:flex; align-items:center; gap:12px; }
+.user-chip {
+  display:flex; align-items:center; gap:8px;
+  background:var(--bg);
+  border:1px solid var(--border);
+  padding:5px 14px;
+  border-radius:20px;
+  font-size:12px;
+  color:var(--mid);
+}
+.user-chip strong { color:var(--black); font-weight:600; }
+
+/* ── MAIN LAYOUT ── */
+.shell {
+  display:grid;
+  grid-template-columns:1fr 360px;
+  height:calc(100vh - 96px);
+}
+
+/* ── LEFT: DIAGNOSTIC ── */
+.diag {
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  border-right:1px solid var(--border);
+  background:var(--white);
+  position:relative;
+}
+
+/* Progress bar top */
+.prog-strip {
+  height:3px;
+  background:var(--border);
+  flex-shrink:0;
+  position:relative;
+}
+.prog-strip-fill {
+  height:100%;
+  background:var(--red);
+  transition:width .6s cubic-bezier(.4,0,.2,1);
+  width:0%;
+}
+
+/* Stage indicator */
+.stage-bar {
+  padding:14px 40px 12px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.stage-steps {
+  display:flex;
+  align-items:center;
+  gap:0;
+}
+.step-dot {
+  width:28px; height:28px;
+  border-radius:50%;
+  border:2px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:11px;
+  font-weight:700;
+  color:var(--light);
+  background:var(--white);
+  transition:all .3s;
+  flex-shrink:0;
+  position:relative;
+  z-index:1;
+}
+.step-dot.active { border-color:var(--red); background:var(--red); color:white; }
+.step-dot.done { border-color:var(--success); background:var(--success); color:white; }
+.step-line {
+  width:40px; height:2px;
+  background:var(--border);
+  transition:background .3s;
+  flex-shrink:0;
+}
+.step-line.done { background:var(--success); }
+.stage-label {
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--mid);
+}
+.stage-label span { color:var(--black); }
+
+/* ── QUESTION AREA ── */
+.q-area {
+  flex:1;
+  overflow-y:auto;
+  padding:48px 40px 32px;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+}
+.q-area::-webkit-scrollbar { width:4px; }
+.q-area::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+/* Question slide */
+.q-slide { display:none; animation:qIn .35s ease; flex-direction:column; gap:24px; }
+.q-slide.active { display:flex; }
+@keyframes qIn {
+  from { opacity:0; transform:translateY(16px); }
+  to { opacity:1; transform:translateY(0); }
+}
+
+.q-eyebrow {
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--red);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.q-eyebrow::before {
+  content:'';
+  width:18px; height:2px;
+  background:var(--red);
+  border-radius:1px;
+}
+
+.q-heading {
+  font-family:'DM Serif Display', Georgia, serif;
+  font-size:clamp(26px, 3.5vw, 36px);
+  font-weight:400;
+  line-height:1.2;
+  color:var(--black);
+  letter-spacing:-.01em;
+}
+.q-heading em {
+  font-style:italic;
+  color:var(--red);
+}
+
+.q-sub {
+  font-size:14px;
+  color:var(--mid);
+  line-height:1.6;
+  max-width:560px;
+}
+
+/* Option cards */
+.options-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-top:4px;
+}
+.options-grid.single { grid-template-columns:1fr; max-width:480px; }
+.options-grid.three { grid-template-columns:1fr 1fr 1fr; }
+
+.opt-card {
+  background:var(--white);
+  border:1.5px solid var(--border);
+  border-radius:10px;
+  padding:18px 20px;
+  cursor:pointer;
+  transition:all .18s;
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  user-select:none;
+  position:relative;
+  overflow:hidden;
+}
+.opt-card::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:var(--red);
+  opacity:0;
+  transition:opacity .18s;
+  pointer-events:none;
+}
+.opt-card:hover { border-color:#bbb; transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.06); }
+.opt-card.selected {
+  border-color:var(--red);
+  background:#FFF5F4;
+}
+.opt-card.selected::after { opacity:.03; }
+.opt-icon {
+  font-size:24px;
+  flex-shrink:0;
+  margin-top:1px;
+  line-height:1;
+}
+.opt-body {}
+.opt-title { font-size:14px; font-weight:700; color:var(--black); line-height:1.2; margin-bottom:3px; }
+.opt-desc { font-size:12px; color:var(--mid); line-height:1.45; }
+.opt-card.selected .opt-title { color:var(--red); }
+.opt-check {
+  position:absolute;
+  top:12px; right:14px;
+  width:20px; height:20px;
+  border-radius:50%;
+  background:var(--red);
+  color:white;
+  font-size:10px;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+}
+.opt-card.selected .opt-check { display:flex; }
+
+/* Multi-select hint */
+.multi-hint {
+  font-size:11px;
+  color:var(--light);
+  font-weight:500;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:-8px;
+}
+.multi-hint::before { content:''; width:14px; height:1px; background:var(--border); }
+
+/* Text input */
+.q-text-wrap {
+  max-width:500px;
+}
+.q-text-input {
+  width:100%;
+  font-family:'DM Sans',sans-serif;
+  font-size:15px;
+  color:var(--black);
+  background:var(--white);
+  border:1.5px solid var(--border);
+  border-radius:10px;
+  padding:14px 18px;
+  outline:none;
+  transition:border-color .15s;
+  resize:none;
+}
+.q-text-input:focus { border-color:var(--black); }
+.q-text-input::placeholder { color:#bbb; }
+
+/* Slider */
+.slider-wrap { max-width:480px; }
+.slider-labels {
+  display:flex;
+  justify-content:space-between;
+  font-size:11px;
+  color:var(--light);
+  font-weight:600;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  margin-bottom:10px;
+}
+input[type=range] {
+  -webkit-appearance:none;
+  width:100%;
+  height:4px;
+  border-radius:2px;
+  background:var(--border);
+  outline:none;
+  cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none;
+  width:22px; height:22px;
+  border-radius:50%;
+  background:var(--red);
+  border:3px solid white;
+  box-shadow:0 2px 8px rgba(232,32,10,.4);
+  cursor:pointer;
+  transition:transform .15s;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.15); }
+.slider-val {
+  text-align:center;
+  margin-top:10px;
+  font-size:22px;
+  font-weight:800;
+  color:var(--black);
+  letter-spacing:-.02em;
+}
+.slider-val span { font-size:13px; font-weight:500; color:var(--mid); }
+
+/* Navigation */
+.q-nav {
+  padding:20px 40px 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+  background:var(--white);
+}
+.q-nav-left { display:flex; align-items:center; gap:12px; }
+.q-back {
+  background:none;
+  border:1.5px solid var(--border);
+  color:var(--mid);
+  padding:10px 20px;
+  border-radius:24px;
+  font-family:'DM Sans',sans-serif;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+  transition:all .15s;
+}
+.q-back:hover { border-color:var(--black); color:var(--black); }
+.q-back:disabled { opacity:.3; cursor:not-allowed; }
+.q-skip {
+  background:none;
+  border:none;
+  color:var(--light);
+  font-family:'DM Sans',sans-serif;
+  font-size:13px;
+  cursor:pointer;
+  text-decoration:underline;
+  padding:0;
+}
+.q-skip:hover { color:var(--mid); }
+.q-next {
+  background:var(--red);
+  border:none;
+  color:white;
+  padding:12px 32px;
+  border-radius:24px;
+  font-family:'DM Sans',sans-serif;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  transition:all .2s;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  letter-spacing:.01em;
+}
+.q-next:hover:not(:disabled) { background:var(--red-dark); transform:translateY(-1px); box-shadow:0 6px 18px rgba(232,32,10,.3); }
+.q-next:disabled { background:var(--border); color:var(--light); cursor:not-allowed; transform:none; box-shadow:none; }
+
+/* ── RESULTS SCREEN ── */
+#resultsScreen {
+  display:none;
+  flex-direction:column;
+  flex:1;
+  overflow:hidden;
+}
+.results-head {
+  padding:36px 40px 24px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.results-eyebrow {
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--success);
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-bottom:8px;
+}
+.results-title {
+  font-family:'DM Serif Display',Georgia,serif;
+  font-size:32px;
+  line-height:1.15;
+  color:var(--black);
+  margin-bottom:6px;
+}
+.results-sub { font-size:14px; color:var(--mid); }
+
+.results-body {
+  flex:1;
+  overflow-y:auto;
+  padding:28px 40px 32px;
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+}
+.results-body::-webkit-scrollbar { width:4px; }
+.results-body::-webkit-scrollbar-thumb { background:var(--border); }
+
+/* Pain → Spec mapping cards */
+.mapping-card {
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+  animation:qIn .4s ease both;
+}
+.mapping-card:nth-child(1){animation-delay:.05s}
+.mapping-card:nth-child(2){animation-delay:.1s}
+.mapping-card:nth-child(3){animation-delay:.15s}
+.mapping-card:nth-child(4){animation-delay:.2s}
+.mapping-card:nth-child(5){animation-delay:.25s}
+
+.mc-head {
+  padding:14px 18px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  border-bottom:1px solid var(--border);
+  background:var(--white);
+}
+.mc-pain {
+  font-size:12px;
+  color:var(--mid);
+  font-weight:500;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.mc-pain-icon { font-size:14px; }
+.mc-arrow { color:var(--border); font-size:14px; margin:0 4px; }
+.mc-spec {
+  font-size:12px;
+  font-weight:700;
+  color:var(--black);
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.mc-spec-dot { width:6px; height:6px; background:var(--success); border-radius:50%; }
+.mc-body { padding:14px 18px; display:flex; gap:12px; align-items:flex-start; }
+.mc-feature {
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:10px 14px;
+  flex:1;
+}
+.mc-feature-name { font-size:13px; font-weight:700; color:var(--black); margin-bottom:2px; }
+.mc-feature-desc { font-size:11px; color:var(--mid); line-height:1.45; }
+.mc-confidence {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  flex-shrink:0;
+}
+.mc-conf-ring {
+  width:40px; height:40px;
+  border-radius:50%;
+  background:conic-gradient(var(--success) var(--pct), var(--border) var(--pct));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:10px;
+  font-weight:800;
+  color:var(--black);
+  position:relative;
+}
+.mc-conf-ring::before {
+  content:'';
+  position:absolute;
+  inset:5px;
+  background:var(--bg);
+  border-radius:50%;
+}
+.mc-conf-ring span { position:relative; z-index:1; }
+.mc-conf-label { font-size:9px; color:var(--light); font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+
+/* Recommended config block */
+.rec-block {
+  background:var(--black);
+  border-radius:10px;
+  padding:24px 24px;
+  color:white;
+  animation:qIn .4s ease .3s both;
+}
+.rec-block-eye { font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.5); margin-bottom:6px; }
+.rec-block-title { font-family:'DM Serif Display',Georgia,serif; font-size:22px; color:white; margin-bottom:16px; }
+.rec-specs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+.rec-spec { }
+.rec-spec label { font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.4); display:block; margin-bottom:3px; }
+.rec-spec strong { font-size:14px; font-weight:700; color:white; }
+
+.results-actions {
+  padding:16px 40px 24px;
+  display:flex;
+  gap:10px;
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.ra-btn {
+  padding:12px 24px;
+  font-family:'DM Sans',sans-serif;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  border-radius:24px;
+  transition:all .15s;
+  letter-spacing:.01em;
+}
+.ra-primary { background:var(--red); border:none; color:white; }
+.ra-primary:hover { background:var(--red-dark); transform:translateY(-1px); box-shadow:0 5px 16px rgba(232,32,10,.3); }
+.ra-secondary { background:var(--white); border:1.5px solid var(--border); color:var(--black); }
+.ra-secondary:hover { border-color:var(--black); }
+.ra-ghost { background:none; border:none; color:var(--mid); text-decoration:underline; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:13px; padding:12px 0; }
+.ra-ghost:hover { color:var(--black); }
+
+/* ── RIGHT PANEL ── */
+.right {
+  background:var(--white);
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+}
+.right::-webkit-scrollbar { width:3px; }
+.right::-webkit-scrollbar-thumb { background:var(--border); }
+
+.rp-hero {
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--border);
+  text-align:center;
+}
+.rp-hero-label {
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--light);
+  margin-bottom:14px;
+}
+.pain-meter {
+  position:relative;
+  width:140px;
+  height:70px;
+  margin:0 auto 16px;
+  overflow:hidden;
+}
+.pm-track {
+  position:absolute;
+  width:140px; height:140px;
+  border-radius:50%;
+  border:10px solid var(--border);
+  top:0; left:0;
+  clip-path:inset(0 0 50% 0);
+}
+.pm-fill {
+  position:absolute;
+  width:140px; height:140px;
+  border-radius:50%;
+  border:10px solid var(--red);
+  top:0; left:0;
+  clip-path:inset(0 0 50% 0);
+  transform-origin:70px 70px;
+  transform:rotate(0deg);
+  transition:transform 1s cubic-bezier(.4,0,.2,1);
+}
+.pm-center {
+  position:absolute;
+  bottom:4px;
+  left:50%;
+  transform:translateX(-50%);
+  text-align:center;
+}
+.pm-score { font-size:26px; font-weight:800; color:var(--black); line-height:1; }
+.pm-score-label { font-size:10px; color:var(--mid); font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+.urgency-label {
+  font-size:13px;
+  font-weight:700;
+  color:var(--red);
+  margin-top:4px;
+}
+
+/* Answer log */
+.rp-sec { padding:18px 20px; border-bottom:1px solid var(--border); }
+.rp-title {
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--light);
+  margin-bottom:12px;
+}
+
+.answer-log { display:flex; flex-direction:column; gap:8px; }
+.al-item {
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  padding:9px 12px;
+  background:var(--bg);
+  border-radius:6px;
+  border-left:3px solid var(--border);
+  transition:border-color .3s;
+  animation:alIn .3s ease;
+}
+@keyframes alIn { from{opacity:0;transform:translateX(8px)} to{opacity:1;transform:translateX(0)} }
+.al-item.filled { border-left-color:var(--red); }
+.al-q { font-size:10px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--light); }
+.al-a { font-size:12px; font-weight:600; color:var(--black); }
+.al-empty { font-size:11px; color:var(--border); font-style:italic; }
+
+/* Insight chip */
+.insight-chip {
+  margin:0 20px 16px;
+  background:#FFF5F4;
+  border:1px solid rgba(232,32,10,.15);
+  border-radius:7px;
+  padding:11px 14px;
+  animation:qIn .4s ease;
+}
+.ic-label { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--red); margin-bottom:4px; }
+.ic-text { font-size:12px; color:var(--dark); line-height:1.55; }
+
+/* Spec preview tags */
+.spec-tags { display:flex; flex-wrap:wrap; gap:6px; }
+.spec-tag {
+  font-size:11px;
+  font-weight:600;
+  padding:4px 10px;
+  border-radius:4px;
+}
+.spec-tag.inferred { background:#F0FBF5; border:1px solid #C3E6D1; color:#1A6B3A; }
+.spec-tag.from-answer { background:#FFF5F4; border:1px solid rgba(232,32,10,.25); color:var(--red); }
+.spec-tag.tbd { background:var(--bg); border:1px solid var(--border); color:var(--light); }
+
+/* Gen button */
+.gen-btn {
+  margin:16px 20px 20px;
+  background:var(--red);
+  border:none;
+  color:white;
+  width:calc(100% - 40px);
+  padding:13px;
+  font-family:'DM Sans',sans-serif;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  border-radius:24px;
+  transition:all .2s;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+}
+.gen-btn:hover:not(:disabled) { background:var(--red-dark); transform:translateY(-1px); box-shadow:0 5px 18px rgba(232,32,10,.35); }
+.gen-btn:disabled { background:var(--border); color:var(--light); cursor:not-allowed; }
+
+/* MODAL */
+.overlay { display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:32px; }
+.overlay.show { display:flex; }
+.modal {
+  background:var(--white);
+  border-radius:12px;
+  padding:40px;
+  max-width:640px;
+  width:100%;
+  max-height:85vh;
+  overflow-y:auto;
+  position:relative;
+  box-shadow:0 24px 80px rgba(0,0,0,.2);
+}
+.modal-eye { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--red); margin-bottom:6px; }
+.modal-title { font-family:'DM Serif Display',Georgia,serif; font-size:30px; line-height:1.1; color:var(--black); margin-bottom:4px; }
+.modal-ref { font-size:12px; color:var(--light); margin-bottom:28px; }
+.modal-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px; }
+.modal-item { background:var(--bg); border:1px solid var(--border); padding:12px 14px; border-radius:8px; }
+.modal-item label { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--light); display:block; margin-bottom:3px; }
+.modal-item strong { font-size:15px; font-weight:700; color:var(--black); }
+.modal-price { font-size:40px; font-weight:800; letter-spacing:-.03em; color:var(--black); margin:8px 0 4px; }
+.modal-price-note { font-size:11px; color:var(--light); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:24px; }
+.modal-actions { display:flex; gap:10px; }
+.m-btn { flex:1; padding:13px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; border-radius:24px; transition:all .15s; }
+.m-btn.p { background:var(--red); border:none; color:white; }
+.m-btn.p:hover { background:var(--red-dark); }
+.m-btn.s { background:var(--white); border:1.5px solid var(--border); color:var(--black); }
+.m-btn.s:hover { border-color:var(--black); }
+.modal-close { position:absolute; top:18px; right:18px; background:var(--bg); border:1px solid var(--border); color:var(--mid); cursor:pointer; width:30px; height:30px; border-radius:50%; font-size:15px; display:flex; align-items:center; justify-content:center; transition:all .15s; }
+.modal-close:hover { background:var(--black); color:white; border-color:var(--black); }
+</style>
+</head>
+<body>
+
+<!-- UTIL BAR -->
+<div class="util-bar">
+  <div class="util-l"><a href="#">About</a><a href="#">Press</a><a href="#">Careers</a></div>
+  <div class="util-r"><span>1800-209-5333</span><div class="util-sep"></div><a href="#">Contact us</a><div class="util-sep"></div><a href="#">🌐 Global ▾</a></div>
+</div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">KONECRANES</div>
+  <div style="font-size:12px;color:var(--mid);font-weight:500">Industrial Cranes › <span style="color:var(--black);font-weight:600">Crane Diagnostic</span></div>
+  <div class="header-right">
+    <div class="user-chip">Signed in as <strong>Juha Virtanen</strong></div>
+  </div>
+</header>
+
+<!-- SHELL -->
+<div class="shell">
+
+  <!-- ── LEFT: DIAGNOSTIC ── -->
+  <div class="diag" id="diagPanel">
+    <div class="prog-strip"><div class="prog-strip-fill" id="progFill"></div></div>
+
+    <div class="stage-bar">
+      <div class="stage-steps">
+        <div class="step-dot active" id="sd1">1</div>
+        <div class="step-line" id="sl1"></div>
+        <div class="step-dot" id="sd2">2</div>
+        <div class="step-line" id="sl2"></div>
+        <div class="step-dot" id="sd3">3</div>
+        <div class="step-line" id="sl3"></div>
+        <div class="step-dot" id="sd4">4</div>
+        <div class="step-line" id="sl4"></div>
+        <div class="step-dot" id="sd5">5</div>
+        <div class="step-line" id="sl5"></div>
+        <div class="step-dot" id="sd6">6</div>
+        <div class="step-line" id="sl6"></div>
+        <div class="step-dot" id="sd7">7</div>
+      </div>
+      <div class="stage-label">Question <span id="qNumLabel">1</span> of 7</div>
+    </div>
+
+    <div class="q-area" id="qArea">
+
+      <!-- Q1: What are you moving? -->
+      <div class="q-slide active" id="q1">
+        <div class="q-eyebrow">Let's start at the beginning</div>
+        <h1 class="q-heading">What are you <em>moving</em>?</h1>
+        <p class="q-sub">Choose the category that best describes your primary load. This shapes everything — the hoist, the controls, the safety requirements.</p>
+        <div class="options-grid" id="q1-opts">
+          <div class="opt-card" onclick="selectOpt('q1',this,'Rolls & coils (paper, steel, aluminium)')">
+            <div class="opt-icon">🧻</div>
+            <div class="opt-body"><div class="opt-title">Rolls & coils</div><div class="opt-desc">Paper, steel, aluminium, foil</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q1',this,'Heavy machinery & equipment')">
+            <div class="opt-icon">⚙️</div>
+            <div class="opt-body"><div class="opt-title">Heavy machinery</div><div class="opt-desc">Engines, moulds, press tools</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q1',this,'Raw materials (bulk, sheet, beam)')">
+            <div class="opt-icon">🏗️</div>
+            <div class="opt-body"><div class="opt-title">Raw materials</div><div class="opt-desc">Sheet metal, beams, timber, stone</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q1',this,'Containers & palletised goods')">
+            <div class="opt-icon">📦</div>
+            <div class="opt-body"><div class="opt-title">Containers & pallets</div><div class="opt-desc">Storage, logistics, distribution</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q1',this,'Vehicles & large assemblies')">
+            <div class="opt-icon">🚗</div>
+            <div class="opt-body"><div class="opt-title">Vehicles & assemblies</div><div class="opt-desc">Cars, aircraft parts, ship sections</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q1',this,'Process materials (chemical, food, hazardous)')">
+            <div class="opt-icon">🧪</div>
+            <div class="opt-body"><div class="opt-title">Process materials</div><div class="opt-desc">Chemical, food-grade, hazardous</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q2: What's the biggest problem? -->
+      <div class="q-slide" id="q2">
+        <div class="q-eyebrow">The core problem</div>
+        <h1 class="q-heading">What's your <em>biggest frustration</em> right now?</h1>
+        <p class="q-sub">Don't think about crane specs yet — just tell us what's making your job harder. Select all that apply.</p>
+        <div class="multi-hint">Select all that apply</div>
+        <div class="options-grid" id="q2-opts">
+          <div class="opt-card multi" onclick="toggleMulti('q2',this,'Loads swing and are hard to place precisely')">
+            <div class="opt-icon">🎯</div>
+            <div class="opt-body"><div class="opt-title">Loads swing &amp; are hard to position</div><div class="opt-desc">Precision is frustrating or dangerous</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q2',this,'Too slow — lifts take too long')">
+            <div class="opt-icon">⏱️</div>
+            <div class="opt-body"><div class="opt-title">Too slow — lifts take too long</div><div class="opt-desc">Production bottleneck, cycle time issues</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q2',this,'Frequent breakdowns & unplanned downtime')">
+            <div class="opt-icon">🔧</div>
+            <div class="opt-body"><div class="opt-title">Frequent breakdowns & downtime</div><div class="opt-desc">Reliability and maintenance issues</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q2',this,'Safety incidents or near-misses')">
+            <div class="opt-icon">⚠️</div>
+            <div class="opt-body"><div class="opt-title">Safety incidents or near-misses</div><div class="opt-desc">People or product at risk</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q2',this,'Not enough lifting capacity for new loads')">
+            <div class="opt-icon">⚖️</div>
+            <div class="opt-body"><div class="opt-title">Capacity not enough for new loads</div><div class="opt-desc">Business has grown beyond the crane</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q2',this,'High energy costs from crane operation')">
+            <div class="opt-icon">⚡</div>
+            <div class="opt-body"><div class="opt-title">High energy costs</div><div class="opt-desc">Old drives, inefficient operation</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q2',this,'No visibility into crane status or data')">
+            <div class="opt-icon">📊</div>
+            <div class="opt-body"><div class="opt-title">No visibility into crane status</div><div class="opt-desc">Flying blind, no data or diagnostics</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q2',this,'New facility or expansion — no crane yet')">
+            <div class="opt-icon">🏭</div>
+            <div class="opt-body"><div class="opt-title">New facility or expansion</div><div class="opt-desc">Greenfield, we need everything</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q3: How bad is it? -->
+      <div class="q-slide" id="q3">
+        <div class="q-eyebrow">Impact assessment</div>
+        <h1 class="q-heading">How much is this <em>costing you</em>?</h1>
+        <p class="q-sub">Estimate the operational impact. This helps us prioritise which features will give you the fastest return on investment.</p>
+        <div class="options-grid single" id="q3-opts">
+          <div class="opt-card" onclick="selectOpt('q3',this,'Critical — stopping or severely slowing production daily')">
+            <div class="opt-icon">🔴</div>
+            <div class="opt-body"><div class="opt-title">Critical impact</div><div class="opt-desc">Stops or severely limits production every day. Every hour counts.</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q3',this,'Significant — causes regular delays and extra costs weekly')">
+            <div class="opt-icon">🟠</div>
+            <div class="opt-body"><div class="opt-title">Significant impact</div><div class="opt-desc">Regular delays, extra costs, overtime. Noticeable every week.</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q3',this,'Moderate — manageable but clearly holding us back')">
+            <div class="opt-icon">🟡</div>
+            <div class="opt-body"><div class="opt-title">Moderate impact</div><div class="opt-desc">Manageable with workarounds, but a real drag on efficiency.</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q3',this,'Low — planning ahead for future needs')">
+            <div class="opt-icon">🟢</div>
+            <div class="opt-body"><div class="opt-title">Low urgency</div><div class="opt-desc">Planning ahead — no immediate crisis but want to invest wisely.</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q4: Facility context -->
+      <div class="q-slide" id="q4">
+        <div class="q-eyebrow">Your facility</div>
+        <h1 class="q-heading">Tell us about your <em>space</em></h1>
+        <p class="q-sub">A few quick facts about the building and operation so we can recommend a crane that fits your physical reality.</p>
+        <div class="options-grid" id="q4-opts">
+          <div class="opt-card" onclick="selectOpt('q4',this,'Indoor — standard factory or warehouse')">
+            <div class="opt-icon">🏢</div>
+            <div class="opt-body"><div class="opt-title">Indoor — standard</div><div class="opt-desc">Factory or warehouse, normal conditions</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q4',this,'Indoor — harsh (heat, dust, chemicals, moisture)')">
+            <div class="opt-icon">🌡️</div>
+            <div class="opt-body"><div class="opt-title">Indoor — harsh conditions</div><div class="opt-desc">Foundry, chemical plant, paper mill, food facility</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q4',this,'Outdoor or semi-covered')">
+            <div class="opt-icon">🌤️</div>
+            <div class="opt-body"><div class="opt-title">Outdoor or semi-covered</div><div class="opt-desc">Rail-mounted yard, port, open bay</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q4',this,'Explosive or hazardous area (ATEX)')">
+            <div class="opt-icon">💥</div>
+            <div class="opt-body"><div class="opt-title">Hazardous / ATEX zone</div><div class="opt-desc">Ex-rated equipment required</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q5: How much do you lift? -->
+      <div class="q-slide" id="q5">
+        <div class="q-eyebrow">Load profile</div>
+        <h1 class="q-heading">What's the <em>heaviest load</em> you need to lift?</h1>
+        <p class="q-sub">Drag to your maximum load. Don't worry about being exact — we'll refine this together. The safe working load will be set above your maximum.</p>
+        <div class="slider-wrap">
+          <div class="slider-labels"><span>0.5t</span><span>Light</span><span>Medium</span><span>Heavy</span><span>80t+</span></div>
+          <input type="range" id="capacitySlider" min="0.5" max="80" step="0.5" value="5" oninput="sliderChanged()">
+          <div class="slider-val" id="sliderVal">5t <span>max lift</span></div>
+        </div>
+        <div style="margin-top:24px">
+          <div class="multi-hint" style="margin-bottom:10px">How often do you lift near maximum?</div>
+          <div class="options-grid three" id="q5-opts">
+            <div class="opt-card" onclick="selectOpt('q5',this,'Rarely (occasional heavy lift)')">
+              <div class="opt-body"><div class="opt-title">Rarely</div><div class="opt-desc">Occasional max lift</div></div>
+              <div class="opt-check">✓</div>
+            </div>
+            <div class="opt-card" onclick="selectOpt('q5',this,'Sometimes (a few times per shift)')">
+              <div class="opt-body"><div class="opt-title">Sometimes</div><div class="opt-desc">A few times per shift</div></div>
+              <div class="opt-check">✓</div>
+            </div>
+            <div class="opt-card" onclick="selectOpt('q5',this,'Constantly (every lift is near maximum)')">
+              <div class="opt-body"><div class="opt-title">Constantly</div><div class="opt-desc">Every lift is near maximum</div></div>
+              <div class="opt-check">✓</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q6: Shifts & intensity -->
+      <div class="q-slide" id="q6">
+        <div class="q-eyebrow">Operational intensity</div>
+        <h1 class="q-heading">How <em>hard</em> does your crane need to work?</h1>
+        <p class="q-sub">This determines the duty class — essentially the structural and mechanical rating of the crane. Undersizing this is the most common and costly mistake in crane selection.</p>
+        <div class="options-grid" id="q6-opts">
+          <div class="opt-card" onclick="selectOpt('q6',this,'Light use — occasional lifts, 1 shift')">
+            <div class="opt-icon">🌙</div>
+            <div class="opt-body"><div class="opt-title">Light use</div><div class="opt-desc">Occasional lifts, single shift, long idle periods</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q6',this,'Moderate — regular use, 1–2 shifts')">
+            <div class="opt-icon">☀️</div>
+            <div class="opt-body"><div class="opt-title">Moderate use</div><div class="opt-desc">Regular lifts throughout 1–2 shifts per day</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q6',this,'Heavy — high frequency, 2–3 shifts')">
+            <div class="opt-icon">🔥</div>
+            <div class="opt-body"><div class="opt-title">Heavy use</div><div class="opt-desc">High frequency lifting across 2–3 shifts</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card" onclick="selectOpt('q6',this,'Continuous — 24/7 production, never stops')">
+            <div class="opt-icon">⚡</div>
+            <div class="opt-body"><div class="opt-title">Continuous / 24-7</div><div class="opt-desc">Non-stop production, crane never truly idle</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q7: What does success look like? -->
+      <div class="q-slide" id="q7">
+        <div class="q-eyebrow">The goal</div>
+        <h1 class="q-heading">What does <em>success</em> look like for you?</h1>
+        <p class="q-sub">Beyond the crane itself — what outcome matters most to your business? This guides how we prioritise features and options.</p>
+        <div class="multi-hint">Select up to 3</div>
+        <div class="options-grid" id="q7-opts">
+          <div class="opt-card multi" onclick="toggleMulti('q7',this,'Zero unplanned downtime')">
+            <div class="opt-icon">✅</div>
+            <div class="opt-body"><div class="opt-title">Zero unplanned downtime</div><div class="opt-desc">Reliability above everything</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q7',this,'Faster cycle times & throughput')">
+            <div class="opt-icon">🚀</div>
+            <div class="opt-body"><div class="opt-title">Faster cycle times</div><div class="opt-desc">More lifts per hour, higher throughput</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q7',this,'Safer workplace for operators')">
+            <div class="opt-icon">🦺</div>
+            <div class="opt-body"><div class="opt-title">Safer workplace</div><div class="opt-desc">Protect your people, reduce incidents</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q7',this,'Lower energy & operating costs')">
+            <div class="opt-icon">💰</div>
+            <div class="opt-body"><div class="opt-title">Lower energy & costs</div><div class="opt-desc">Reduce electricity bills and service costs</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q7',this,'Better data & visibility into operations')">
+            <div class="opt-icon">📈</div>
+            <div class="opt-body"><div class="opt-title">Better data & visibility</div><div class="opt-desc">Know what your crane is doing at all times</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+          <div class="opt-card multi" onclick="toggleMulti('q7',this,'Automation to reduce manual intervention')">
+            <div class="opt-icon">🤖</div>
+            <div class="opt-body"><div class="opt-title">Automate & reduce manual work</div><div class="opt-desc">Less operator input, programmed cycles</div></div>
+            <div class="opt-check">✓</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /q-area -->
+
+    <div class="q-nav">
+      <div class="q-nav-left">
+        <button class="q-back" id="backBtn" onclick="prevQ()" disabled>← Back</button>
+        <button class="q-skip" onclick="skipQ()">Skip this question</button>
+      </div>
+      <button class="q-next" id="nextBtn" onclick="nextQ()" disabled>
+        Continue <span id="nextArrow">→</span>
+      </button>
+    </div>
+
+    <!-- RESULTS SCREEN -->
+    <div id="resultsScreen">
+      <div class="results-head">
+        <div class="results-eyebrow">✓ Diagnostic complete</div>
+        <div class="results-title">Here's what your answers tell us</div>
+        <div class="results-sub" id="resultsSub">Pain points mapped to crane requirements in real time.</div>
+      </div>
+      <div class="results-body" id="resultsBody"></div>
+      <div class="results-actions">
+        <button class="ra-btn ra-primary" onclick="showModal()">Generate Proposal →</button>
+        <button class="ra-btn ra-secondary" onclick="goToForm()">Refine with Full Form</button>
+        <button class="ra-ghost" onclick="restart()">Start over</button>
+      </div>
+    </div>
+
+  </div><!-- /diag -->
+
+  <!-- ── RIGHT PANEL ── -->
+  <aside class="right">
+
+    <div class="rp-hero">
+      <div class="rp-hero-label">Urgency Score</div>
+      <div class="pain-meter">
+        <div class="pm-track"></div>
+        <div class="pm-fill" id="pmFill" style="--pct:0deg"></div>
+        <div class="pm-center">
+          <div class="pm-score" id="pmScore">—</div>
+          <div class="pm-score-label">/ 100</div>
+        </div>
+      </div>
+      <div class="urgency-label" id="urgencyLabel">Answer questions to score</div>
+    </div>
+
+    <div class="rp-sec">
+      <div class="rp-title">Your Answers</div>
+      <div class="answer-log" id="answerLog">
+        <div class="al-item"><div class="al-q">What you're moving</div><div class="al-empty">—</div></div>
+        <div class="al-item"><div class="al-q">Main frustrations</div><div class="al-empty">—</div></div>
+        <div class="al-item"><div class="al-q">Business impact</div><div class="al-empty">—</div></div>
+        <div class="al-item"><div class="al-q">Facility type</div><div class="al-empty">—</div></div>
+        <div class="al-item"><div class="al-q">Max capacity</div><div class="al-empty">—</div></div>
+        <div class="al-item"><div class="al-q">Usage intensity</div><div class="al-empty">—</div></div>
+        <div class="al-item"><div class="al-q">Success goals</div><div class="al-empty">—</div></div>
+      </div>
+    </div>
+
+    <div class="rp-sec" id="insightSection" style="display:none">
+      <div class="rp-title">AI Inference</div>
+      <div class="insight-chip" id="insightChip">
+        <div class="ic-label">⚡ Inferred Requirement</div>
+        <div class="ic-text" id="insightText">—</div>
+      </div>
+    </div>
+
+    <div class="rp-sec">
+      <div class="rp-title">Inferred Specifications</div>
+      <div class="spec-tags" id="specTags">
+        <span class="spec-tag tbd">Awaiting answers…</span>
+      </div>
+    </div>
+
+    <button class="gen-btn" id="genBtn" onclick="showModal()" disabled>
+      Generate Proposal →
+    </button>
+
+  </aside>
+
+</div><!-- /shell -->
+
+<!-- PROPOSAL MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-eye">Draft Proposal — From Diagnostic</div>
+    <div class="modal-title" id="modalTitle">Recommended Configuration</div>
+    <div class="modal-ref">REF: KC-DIAG-2024 · Pain-to-Spec Engine · For Discussion Only</div>
+    <div class="modal-grid" id="modalGrid"></div>
+    <div class="modal-price" id="modalPrice">€—</div>
+    <div class="modal-price-note">Indicative range · EXW Hyvinkää · Excl. installation</div>
+    <div class="modal-actions">
+      <button class="m-btn s" onclick="closeModal()">Refine Further</button>
+      <button class="m-btn p">Send to Sales Engineer →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+const answers = { q1:null, q2:[], q3:null, q4:null, q5freq:null, q6:null, q7:[] };
+let sliderVal = 5;
+let currentQ = 1;
+const TOTAL_Q = 7;
+
+const Q_LABELS = [
+  'What you\'re moving',
+  'Main frustrations',
+  'Business impact',
+  'Facility type',
+  'Max capacity',
+  'Usage intensity',
+  'Success goals'
+];
+
+// ── OPT SELECT ──
+function selectOpt(qId, card, value) {
+  const grid = document.getElementById(qId + '-opts');
+  grid.querySelectorAll('.opt-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  answers[qId] = value;
+  updateAnswerLog(currentQ - 1, value);
+  updateInference();
+  enableNext();
+}
+
+function toggleMulti(qId, card, value) {
+  card.classList.toggle('selected');
+  const isOn = card.classList.contains('selected');
+  const key = qId === 'q2' ? 'q2' : 'q7';
+  if (isOn) {
+    if (!answers[key].includes(value)) {
+      if (key === 'q7' && answers[key].length >= 3) {
+        card.classList.remove('selected');
+        return;
+      }
+      answers[key].push(value);
+    }
+  } else {
+    answers[key] = answers[key].filter(v => v !== value);
+  }
+  const disp = answers[key].slice(0,2).join(', ') + (answers[key].length > 2 ? ` +${answers[key].length-2}` : '');
+  updateAnswerLog(currentQ - 1, disp || null);
+  updateInference();
+  if (answers[key].length > 0) enableNext();
+  else document.getElementById('nextBtn').disabled = true;
+}
+
+function sliderChanged() {
+  const sl = document.getElementById('capacitySlider');
+  sliderVal = parseFloat(sl.value);
+  document.getElementById('sliderVal').innerHTML = `${sliderVal}t <span>max lift</span>`;
+  updateInference();
+}
+
+function enableNext() {
+  document.getElementById('nextBtn').disabled = false;
+}
+
+// ── NAVIGATION ──
+function nextQ() {
+  if (currentQ < TOTAL_Q) {
+    document.getElementById('q' + currentQ).classList.remove('active');
+    currentQ++;
+    document.getElementById('q' + currentQ).classList.add('active');
+    updateSteps();
+    document.getElementById('nextBtn').disabled = checkQEmpty();
+    document.getElementById('backBtn').disabled = false;
+    if (currentQ === TOTAL_Q) document.getElementById('nextArrow').parentElement.childNodes[2].textContent = ' →';
+  } else {
+    showResults();
+  }
+}
+
+function prevQ() {
+  if (currentQ > 1) {
+    document.getElementById('q' + currentQ).classList.remove('active');
+    currentQ--;
+    document.getElementById('q' + currentQ).classList.add('active');
+    updateSteps();
+    document.getElementById('nextBtn').disabled = false;
+    document.getElementById('backBtn').disabled = currentQ === 1;
+  }
+}
+
+function skipQ() {
+  if (currentQ < TOTAL_Q) nextQ();
+  else showResults();
+}
+
+function checkQEmpty() {
+  if (currentQ === 1) return !answers.q1;
+  if (currentQ === 2) return answers.q2.length === 0;
+  if (currentQ === 3) return !answers.q3;
+  if (currentQ === 4) return !answers.q4;
+  if (currentQ === 5) return !answers.q5freq;
+  if (currentQ === 6) return !answers.q6;
+  if (currentQ === 7) return answers.q7.length === 0;
+  return false;
+}
+
+function updateSteps() {
+  for (let i = 1; i <= TOTAL_Q; i++) {
+    const dot = document.getElementById('sd' + i);
+    const line = document.getElementById('sl' + i);
+    if (i < currentQ) {
+      dot.className = 'step-dot done'; dot.textContent = '✓';
+      if (line) line.className = 'step-line done';
+    } else if (i === currentQ) {
+      dot.className = 'step-dot active'; dot.textContent = i;
+    } else {
+      dot.className = 'step-dot'; dot.textContent = i;
+      if (line) line.className = 'step-line';
+    }
+  }
+  document.getElementById('qNumLabel').textContent = currentQ;
+  document.getElementById('progFill').style.width = ((currentQ-1)/TOTAL_Q*100) + '%';
+}
+
+// ── ANSWER LOG ──
+function updateAnswerLog(idx, value) {
+  const items = document.querySelectorAll('.al-item');
+  const item = items[idx];
+  if (!item) return;
+  item.classList.add('filled');
+  item.querySelector('.al-q').textContent = Q_LABELS[idx];
+  const oldEmpty = item.querySelector('.al-empty');
+  const oldA = item.querySelector('.al-a');
+  if (oldEmpty) oldEmpty.remove();
+  if (oldA) oldA.remove();
+  if (value) {
+    const a = document.createElement('div');
+    a.className = 'al-a';
+    a.textContent = value.length > 48 ? value.substring(0,48) + '…' : value;
+    item.appendChild(a);
+  } else {
+    item.classList.remove('filled');
+    const e = document.createElement('div');
+    e.className = 'al-empty';
+    e.textContent = '—';
+    item.appendChild(e);
+  }
+}
+
+// ── INFERENCE ENGINE ──
+function updateInference() {
+  const tags = [];
+  const insights = [];
+  let urgencyScore = 0;
+
+  // From load type
+  if (answers.q1) {
+    if (answers.q1.includes('Roll')) tags.push({l:'Precision placement', c:'inferred'});
+    if (answers.q1.includes('machinery')) tags.push({l:'High SWL', c:'inferred'});
+    if (answers.q1.includes('Process materials')) { tags.push({l:'ATEX check needed', c:'from-answer'}); }
+    tags.push({l: answers.q1.split(' ')[0], c:'from-answer'});
+  }
+
+  // From problems
+  if (answers.q2.length > 0) {
+    if (answers.q2.some(p => p.includes('swing'))) {
+      tags.push({l:'DynAPilot Anti-Sway', c:'inferred'});
+      tags.push({l:'Micro-speed control', c:'inferred'});
+      insights.push('Load swing issues → DynAPilot anti-sway technology will directly solve your precision placement problem, reducing positioning time by up to 50%.');
+      urgencyScore += 20;
+    }
+    if (answers.q2.some(p => p.includes('slow'))) {
+      tags.push({l:'Variable Freq. Drives', c:'inferred'});
+      insights.push('Speed bottleneck → Variable frequency drives increase travel speeds and smooth acceleration, cutting cycle time by 20–35%.');
+      urgencyScore += 15;
+    }
+    if (answers.q2.some(p => p.includes('breakdown'))) {
+      tags.push({l:'TRUCONNECT® Monitoring', c:'inferred'});
+      insights.push('Reliability issues → TRUCONNECT® remote monitoring detects failures before they happen, enabling planned maintenance vs emergency stops.');
+      urgencyScore += 25;
+    }
+    if (answers.q2.some(p => p.includes('Safety'))) {
+      tags.push({l:'SIL safety assessment', c:'from-answer'});
+      insights.push('Safety incidents → Requires formal SIL assessment under EN ISO 13849. DynAPilot + SafeRope monitoring directly addresses operator risk.');
+      urgencyScore += 30;
+    }
+    if (answers.q2.some(p => p.includes('energy'))) {
+      tags.push({l:'VFD — energy saving', c:'inferred'});
+    }
+    if (answers.q2.some(p => p.includes('visibility'))) {
+      tags.push({l:'TRUCONNECT® Remote', c:'inferred'});
+    }
+  }
+
+  // From impact
+  if (answers.q3) {
+    if (answers.q3.includes('Critical')) urgencyScore += 30;
+    else if (answers.q3.includes('Significant')) urgencyScore += 20;
+    else if (answers.q3.includes('Moderate')) urgencyScore += 10;
+    else urgencyScore += 5;
+  }
+
+  // From environment
+  if (answers.q4) {
+    if (answers.q4.includes('harsh')) { tags.push({l:'IP65 enclosures', c:'inferred'}); }
+    if (answers.q4.includes('ATEX')) { tags.push({l:'ATEX Zone 2 required', c:'from-answer'}); urgencyScore += 10; }
+    if (answers.q4.includes('Outdoor')) { tags.push({l:'Weather protection IP55+', c:'inferred'}); }
+  }
+
+  // From capacity
+  if (sliderVal) {
+    tags.push({l: sliderVal + 't SWL', c:'from-answer'});
+    if (answers.q5freq) {
+      if (answers.q5freq.includes('Constantly')) tags.push({l:'Heavy hoist rated', c:'inferred'});
+    }
+  }
+
+  // From intensity
+  if (answers.q6) {
+    let duty = '';
+    if (answers.q6.includes('Light')) duty = 'M3–M4';
+    else if (answers.q6.includes('Moderate')) duty = 'M5';
+    else if (answers.q6.includes('Heavy')) duty = 'M6';
+    else if (answers.q6.includes('Continuous')) { duty = 'M7–M8'; urgencyScore += 10; }
+    if (duty) tags.push({l:'Duty Class ' + duty, c:'inferred'});
+  }
+
+  // Cap score
+  urgencyScore = Math.min(urgencyScore, 99);
+
+  // Update urgency meter
+  if (urgencyScore > 0) {
+    document.getElementById('pmScore').textContent = urgencyScore;
+    const deg = urgencyScore / 100 * 180;
+    document.getElementById('pmFill').style.transform = `rotate(${deg}deg)`;
+    let label = 'Low urgency';
+    if (urgencyScore >= 70) label = '🔴 High urgency';
+    else if (urgencyScore >= 40) label = '🟠 Moderate urgency';
+    else label = '🟢 Planning stage';
+    document.getElementById('urgencyLabel').textContent = label;
+  }
+
+  // Update spec tags
+  const tagContainer = document.getElementById('specTags');
+  if (tags.length > 0) {
+    tagContainer.innerHTML = tags.map(t => `<span class="spec-tag ${t.c}">${t.l}</span>`).join('');
+  }
+
+  // Show latest insight
+  if (insights.length > 0) {
+    document.getElementById('insightSection').style.display = 'block';
+    document.getElementById('insightText').textContent = insights[insights.length - 1];
+  }
+}
+
+// ── RESULTS ──
+function showResults() {
+  document.getElementById('qArea').style.display = 'none';
+  document.getElementById('q' + currentQ).classList.remove('active');
+  document.querySelector('.q-nav').style.display = 'none';
+  document.getElementById('resultsScreen').style.display = 'flex';
+  document.getElementById('progFill').style.width = '100%';
+  for (let i = 1; i <= TOTAL_Q; i++) {
+    const d = document.getElementById('sd' + i);
+    d.className = 'step-dot done'; d.textContent = '✓';
+    const l = document.getElementById('sl' + i);
+    if (l) l.className = 'step-line done';
+  }
+
+  // Build results
+  const body = document.getElementById('resultsBody');
+  body.innerHTML = '';
+
+  const mappings = buildMappings();
+  mappings.forEach(m => {
+    const card = document.createElement('div');
+    card.className = 'mapping-card';
+    card.innerHTML = `
+      <div class="mc-head">
+        <div class="mc-pain"><span class="mc-pain-icon">${m.painIcon}</span>${m.pain}</div>
+        <div class="mc-arrow">→</div>
+        <div class="mc-spec"><div class="mc-spec-dot"></div>${m.specLabel}</div>
+      </div>
+      <div class="mc-body">
+        <div class="mc-feature">
+          <div class="mc-feature-name">${m.featureName}</div>
+          <div class="mc-feature-desc">${m.featureDesc}</div>
+        </div>
+        <div class="mc-confidence">
+          <div class="mc-conf-ring" style="--pct:${Math.round(m.confidence * 3.6)}deg">
+            <span>${m.confidence}%</span>
+          </div>
+          <div class="mc-conf-label">Match</div>
+        </div>
+      </div>`;
+    body.appendChild(card);
+  });
+
+  // Recommended config block
+  const rec = document.createElement('div');
+  rec.className = 'rec-block';
+  const duty = getDutyClass();
+  const series = sliderVal > 20 ? 'XM Series' : 'CXT Series';
+  rec.innerHTML = `
+    <div class="rec-block-eye">Recommended Configuration</div>
+    <div class="rec-block-title">${series} · ${sliderVal}t · ${duty}</div>
+    <div class="rec-specs">
+      <div class="rec-spec"><label>Series</label><strong>${series}</strong></div>
+      <div class="rec-spec"><label>Capacity</label><strong>${sliderVal}t SWL</strong></div>
+      <div class="rec-spec"><label>Duty Class</label><strong>${duty}</strong></div>
+      <div class="rec-spec"><label>Drives</label><strong>${answers.q2.some(p=>p.includes('slow')||p.includes('energy')) ? 'VFD' : 'Standard'}</strong></div>
+      <div class="rec-spec"><label>Precision</label><strong>${answers.q2.some(p=>p.includes('swing')) ? 'DynAPilot' : 'Standard'}</strong></div>
+      <div class="rec-spec"><label>Monitoring</label><strong>${answers.q2.some(p=>p.includes('breakdown')||p.includes('visibility')) ? 'TRUCONNECT®' : 'Basic'}</strong></div>
+    </div>`;
+  body.appendChild(rec);
+
+  document.getElementById('genBtn').disabled = false;
+  buildModalGrid();
+}
+
+function getDutyClass() {
+  if (!answers.q6) return 'M5';
+  if (answers.q6.includes('Light')) return 'M3';
+  if (answers.q6.includes('Moderate')) return 'M5';
+  if (answers.q6.includes('Heavy')) return 'M6';
+  if (answers.q6.includes('Continuous')) return 'M7';
+  return 'M5';
+}
+
+function buildMappings() {
+  const m = [];
+  if (answers.q2.some(p => p.includes('swing'))) {
+    m.push({ painIcon:'🎯', pain:'Loads swing & hard to position', specLabel:'Precision control', featureName:'DynAPilot Anti-Sway System', featureDesc:'Actively eliminates load swing using real-time acceleration control. Positions loads within ±2cm reliably.', confidence:94 });
+  }
+  if (answers.q2.some(p => p.includes('slow'))) {
+    m.push({ painIcon:'⏱️', pain:'Lifts taking too long', specLabel:'Variable Frequency Drives', featureName:'VFD with Optimised Acceleration', featureDesc:'Smooth, fast acceleration curves reduce cycle time. Up to 35% faster throughput vs. standard drives.', confidence:88 });
+  }
+  if (answers.q2.some(p => p.includes('breakdown'))) {
+    m.push({ painIcon:'🔧', pain:'Frequent breakdowns & downtime', specLabel:'Predictive maintenance', featureName:'TRUCONNECT® Remote Monitoring', featureDesc:'24/7 sensor monitoring of hoist, drives, and structure. Fault alerts before failure. Reduces unplanned downtime by 60-80%.', confidence:91 });
+  }
+  if (answers.q2.some(p => p.includes('Safety'))) {
+    m.push({ painIcon:'⚠️', pain:'Safety incidents / near-misses', specLabel:'Safety system upgrade', featureName:'SafeRope + SIL-rated control system', featureDesc:'Rope monitoring, overload protection, and SIL 2-rated safety functions. Mandatory for CE Machinery Directive compliance.', confidence:96 });
+  }
+  if (answers.q2.some(p => p.includes('energy'))) {
+    m.push({ painIcon:'⚡', pain:'High energy costs', specLabel:'Energy efficiency package', featureName:'VFD + Regenerative Braking', featureDesc:'Regenerative drives return energy to grid during lowering. Combined with VFDs, reduces crane energy consumption by 25–40%.', confidence:85 });
+  }
+  if (answers.q2.some(p => p.includes('visibility'))) {
+    m.push({ painIcon:'📊', pain:'No visibility into operations', specLabel:'Digital connectivity', featureName:'TRUCONNECT® + Konecranes Portal', featureDesc:'Real-time crane KPIs, utilisation data, fault history and service records — all accessible from your browser or mobile.', confidence:89 });
+  }
+  if (m.length === 0) {
+    m.push({ painIcon:'🏭', pain:'New facility planning', specLabel:'Standard configuration', featureName:'CXT Series — Configurable baseline', featureDesc:'Our most popular series for new installations. Fully configurable with all option packages available.', confidence:75 });
+  }
+  return m;
+}
+
+function buildModalGrid() {
+  const duty = getDutyClass();
+  const series = sliderVal > 20 ? 'XM Series' : 'CXT Series';
+  const hasAntiSway = answers.q2.some(p => p.includes('swing'));
+  const hasVFD = answers.q2.some(p => p.includes('slow') || p.includes('energy'));
+  const hasMonitor = answers.q2.some(p => p.includes('breakdown') || p.includes('visibility'));
+  document.getElementById('modalTitle').textContent = `${series} · ${sliderVal}t · ${duty}`;
+  document.getElementById('modalGrid').innerHTML = [
+    { label:'Crane Series', val: series },
+    { label:'Capacity', val: sliderVal + 't SWL' },
+    { label:'Duty Class', val: duty },
+    { label:'Drive System', val: hasVFD ? 'Variable Freq. Drive' : 'Standard Drive' },
+    { label:'Precision', val: hasAntiSway ? 'DynAPilot Anti-Sway' : 'Standard Controls' },
+    { label:'Monitoring', val: hasMonitor ? 'TRUCONNECT® Remote' : 'Standard Instrumentation' },
+  ].map(i => `<div class="modal-item"><label>${i.label}</label><strong>${i.val}</strong></div>`).join('');
+
+  const base = sliderVal < 5 ? 80000 : sliderVal < 20 ? 160000 : 400000;
+  const extra = (hasAntiSway ? 25000 : 0) + (hasVFD ? 15000 : 0) + (hasMonitor ? 12000 : 0);
+  const lo = base + extra;
+  const hi = Math.round((base + extra) * 1.3);
+  document.getElementById('modalPrice').textContent = `€${lo.toLocaleString()} – €${hi.toLocaleString()}`;
+}
+
+function showModal() { document.getElementById('overlay').classList.add('show'); }
+function closeModal() { document.getElementById('overlay').classList.remove('show'); }
+
+function goToForm() {
+  window.location.href = 'konecranes-ai-portal.html';
+}
+
+function restart() {
+  location.reload();
+}
+</script>
+</body>
+</html>
